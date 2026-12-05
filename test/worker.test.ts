@@ -83,6 +83,7 @@ describe("MCP server", () => {
     expect(tool?.annotations?.readOnlyHint).toBe(true);
     expect(tool?._meta).toMatchObject({ ui: { resourceUri: VIEW_URI } });
     expect(tool?.description).toContain("In this chat you are Claude娘");
+    expect(tool?.description).toContain("send one in most conversational replies");
     for (const expression of EXPRESSIONS) {
       expect(tool?.description).toContain(`- ${expression}:`);
     }

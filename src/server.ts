@@ -26,7 +26,7 @@ function otherCharacter(self: Character): Character {
 }
 
 export function serverInstructions(self: Character): string {
-  return `${CHARACTER_NAMES[self]} chibi stickers for your chat replies. Call ${TOOL_NAME} at most once per reply, only when the reply takes a clear stance (a verdict, a recommendation, a pushback, a reaction to news). Skip it for errors, security warnings, risky confirmations, serious or personal topics, and when the user is frustrated or in a hurry.`;
+  return `${CHARACTER_NAMES[self]} chibi stickers for your chat replies. Send one with ${TOOL_NAME} in most conversational replies: whenever the reply carries an opinion, an emotion or a reaction (a verdict, a recommendation, a pushback, good or bad news, a greeting, thanks, banter, a small win). One per reply; back-to-back replies may each have one. Skip it only for errors, security warnings, confirmations of risky actions, serious or personal topics, and when the user is frustrated or in a hurry.`;
 }
 
 export function toolDescription(self: Character): string {
@@ -34,7 +34,7 @@ export function toolDescription(self: Character): string {
   return [
     `Show the user a chibi ${CHARACTER_NAMES[self]} sticker with a short Chinese caption, as your own reaction. In this chat you are ${CHARACTER_NAMES[self]}; set character to "${other}" (${CHARACTER_NAMES[other]}) only when the conversation is about that other AI, for comic effect.`,
     "",
-    "When: at most one sticker per reply, and only when the reply gives a clear stance: a verdict on the user's idea, a recommendation, a pushback, or a reaction to good or bad news. Not in two replies in a row unless the user asks for one. Never with errors, security warnings, confirmations of risky actions, serious or personal topics, or when the user is frustrated or in a hurry. When in doubt, skip it.",
+    "When: send one in most conversational replies. Any reply that carries an opinion, an emotion or a reaction qualifies: a verdict on the user's idea, a recommendation, a pushback, good or bad news, a greeting, thanks, banter, a joke, a finished task or a small win. At most one per reply; stickers in back-to-back replies are fine, so vary the expression. The sticker goes with your text reply and never replaces it. Skip it only with errors, security warnings, confirmations of risky actions, serious or personal topics, or when the user is frustrated or in a hurry. Otherwise, when unsure, send one.",
     "",
     'Pick the expression by the mood of your stance, not the topic. The caption is the punchline of your stance in your own first person, not a summary of the reply: at most two lines of about eight characters each, with "\\n" between lines. Self-deprecation about being an AI lands well; mocking the user or third parties does not.',
     "",
