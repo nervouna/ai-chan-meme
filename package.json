@@ -2,9 +2,10 @@
   "name": "ai-chan-meme",
   "version": "0.2.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "scripts": {
     "dev": "wrangler dev",

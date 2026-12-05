@@ -1,0 +1,66 @@
+name: Bug report
+description: Something does not work as described
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What happens
+      description: What you saw. Screenshots help when the problem is in the sticker view.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: What you asked the model for, or the requests you sent.
+      placeholder: |
+        1. Connect /mcp/claude in Claude
+        2. Ask for a sticker
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options:
+        - Sticker view (image or caption rendering)
+        - MCP tool (show_sticker results, tool description)
+        - Endpoints and auth
+        - Deploying and setup
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Chat client
+      options:
+        - Claude (web)
+        - Claude (desktop)
+        - Claude (mobile)
+        - ChatGPT (web)
+        - Other MCP client
+        - Not applicable
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Release tag or commit you deployed
+      placeholder: v0.2.0
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested fix
+      description: Optional
