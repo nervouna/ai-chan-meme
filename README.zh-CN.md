@@ -11,15 +11,17 @@
 
 运行在 Cloudflare Workers 上的远程 MCP 服务器，让 Claude 和 ChatGPT 在聊天里用 Q 版 Claude娘、GPT娘表情包回复。表情包通过 MCP Apps 视图直接显示在对话中，中文配字画在图片下方。
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/nervouna/ai-chan-meme)
+
 <img src="docs/images/demo.jpg" width="988" alt="视图渲染出的三张表情包：大笑的 Claude娘配「能做！上云就完事」，偷笑的 GPT娘配「早说了吧」，趴倒的 Claude娘配「上下文要爆了」">
 
 ## 状态
 
 - 适合想在 Claude 或 ChatGPT 聊天里用 Claude娘、GPT娘表情包，并且愿意自己部署一份的人。作者自己的实例不公开：所有 MCP 端点都要 token。
 - 早期版本，作者每天在 Claude 和 ChatGPT 里使用。
-- 部署需要 Cloudflare 账号和托管在 Cloudflare 上的域名（Worker 走自定义域名），以及 Node.js 22.12 或更高版本。
+- 部署需要一个 Cloudflare 账号。用 Deploy to Cloudflare 按钮不需要别的；用命令行部署需要 Node.js 22.12 或更高版本。自定义域名可选。
 - 配字是中文；模型读到的工具描述是英文。
-- 只发布源码：按下文从 release 标签或 `main` 部署。
+- 只发布源码：用按钮部署，或者从 release 标签或 `main` 部署，见[自己部署](#自己部署)。
 - 报告问题和提交修复见 [CONTRIBUTING.md](CONTRIBUTING.md)，报告安全漏洞见 [SECURITY.md](SECURITY.md)。
 
 ## 功能
@@ -47,11 +49,13 @@
 | `/mcp/claude/<MEME_TOKEN>`、`/mcp/gpt/<MEME_TOKEN>` | token 放在路径里 | 同上，给不能发送请求头的客户端用 |
 | `/i/<signature>/<file>.jpg` | 用 `IMAGE_KEY` 生成的 HMAC 签名 | 视图加载的表情包图片 |
 
-其他路径一律返回 404。Worker 在静态资源之前处理请求，所以表情包和视图只能通过上面这些路由访问。
+其他路径一律返回 404。Worker 在静态资源之前处理请求，所以表情包和视图只能通过上面这些路由访问。在 `MEME_TOKEN` 和 `IMAGE_KEY` 都设置为至少 32 个字符之前，MCP 和图片路由一律返回 503。
+
+图片 URL 和视图的内容安全策略使用客户端连接的那个源，所以同一份代码在 `workers.dev` 和自定义域名上都能用。
 
 ## 接入
 
-把 `meme.agents.damao.io` 换成你自己的域名。
+把 `meme.agents.damao.io` 换成你的 Worker 的域名，比如 `ai-chan-meme.<your-subdomain>.workers.dev`。
 
 - **Claude**（网页、桌面、手机）：Settings → Connectors → Add custom connector。URL 填 `https://meme.agents.damao.io/mcp/claude`，请求头填 `Authorization: Bearer <MEME_TOKEN>`。如果客户端没有填请求头的地方，改用 `https://meme.agents.damao.io/mcp/claude/<MEME_TOKEN>`。
 - **ChatGPT**（网页）：Plugins → Add custom MCP server。URL 填 `https://meme.agents.damao.io/mcp/gpt/<MEME_TOKEN>`，认证选 "No authentication"。
@@ -66,27 +70,44 @@
 
 ## 自己部署
 
-1. 在 `wrangler.jsonc` 里把 `routes` 的 pattern 和 `vars.PUBLIC_ORIGIN` 从 `meme.agents.damao.io` 改成你自己的域名。
-2. 安装依赖，并生成两个十六进制密钥。token 会出现在 URL 里，必须保持 URL 安全。下面的命令把它们放在仓库之外：
+### 用按钮部署
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/nervouna/ai-chan-meme)
+
+1. 生成两个密钥，分别给 `MEME_TOKEN` 和 `IMAGE_KEY`，并妥善保存：
 
    ```bash
-   npm install
-   mkdir -p ~/.config/ai-chan-meme
-   (umask 077; printf '{"MEME_TOKEN":"%s","IMAGE_KEY":"%s"}\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > ~/.config/ai-chan-meme/secrets.json)
+   openssl rand -hex 32
+   openssl rand -hex 32
    ```
 
-3. 带上密钥部署：
+2. 点 **Deploy to Cloudflare**，登录并连接 GitHub 或 GitLab。Cloudflare 会把这个仓库复制到你的账号下，再用 Workers Builds 构建和部署。
+3. 在设置页把两个值分别填进 `MEME_TOKEN` 和 `IMAGE_KEY`。两个都必须至少 32 个字符；如果更短，Worker 对所有 MCP 和图片请求都返回 503。
+4. 部署完成后，Worker 运行在 `https://ai-chan-meme.<your-subdomain>.workers.dev`。按上文的方法接入。
 
-   ```bash
-   npx wrangler deploy --secrets-file ~/.config/ai-chan-meme/secrets.json
-   ```
+### 用命令行部署
 
-密钥会保留，之后部署只需 `npm run deploy`。更换 `IMAGE_KEY` 会让过去聊天里已经显示的表情包失效；更换 `MEME_TOKEN` 只需更新连接器。
+```bash
+git clone https://github.com/nervouna/ai-chan-meme.git
+cd ai-chan-meme
+npm install
+mkdir -p ~/.config/ai-chan-meme
+(umask 077; printf '{"MEME_TOKEN":"%s","IMAGE_KEY":"%s"}\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > ~/.config/ai-chan-meme/secrets.json)
+npx wrangler deploy --secrets-file ~/.config/ai-chan-meme/secrets.json
+```
+
+这样密钥放在仓库之外，Worker 部署到你的 `workers.dev` 子域名。密钥会保留，之后部署只需 `npm run deploy`。
+
+### 用自己的域名
+
+在 `wrangler.jsonc` 里加自定义域名：可以在顶层加 `routes`，也可以像 `env.damao` 那样放进一个环境。`env.damao` 是作者自己的实例 `meme.agents.damao.io`（`npm run deploy:damao`）。把这一段复制一份，换成你的域名，再用 `npx wrangler deploy --env <name>` 部署。它保留了 `"name": "ai-chan-meme"`，所以还是同一个 Worker，密钥也还在。
+
+更换 `IMAGE_KEY` 会让过去聊天里已经显示的表情包失效；更换 `MEME_TOKEN` 只需更新连接器。
 
 ## 开发
 
 ```bash
-cp .dev.vars.example .dev.vars
+printf 'MEME_TOKEN=%s\nIMAGE_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .dev.vars
 npm run dev      # wrangler dev，地址 http://localhost:8787
 npm run check    # TypeScript、Biome，以及在 Workers 运行时里跑的 Vitest
 ```

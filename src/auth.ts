@@ -1,5 +1,15 @@
 const encoder = new TextEncoder();
 
+export const MIN_SECRET_LENGTH = 32;
+
+// A Deploy to Cloudflare user could enter a short or placeholder secret; serve nothing until both are strong.
+export function secretsReady(env: { MEME_TOKEN?: string; IMAGE_KEY?: string }): boolean {
+  return (
+    (env.MEME_TOKEN ?? "").length >= MIN_SECRET_LENGTH &&
+    (env.IMAGE_KEY ?? "").length >= MIN_SECRET_LENGTH
+  );
+}
+
 export async function timingSafeEqual(a: string, b: string): Promise<boolean> {
   const [hashA, hashB] = await Promise.all([
     crypto.subtle.digest("SHA-256", encoder.encode(a)),

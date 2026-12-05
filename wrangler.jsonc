@@ -7,21 +7,34 @@
   "observability": {
     "enabled": true
   },
-  "routes": [
-    {
-      "pattern": "meme.agents.damao.io",
-      "custom_domain": true
-    }
-  ],
-  "workers_dev": false,
-  "vars": {
-    "PUBLIC_ORIGIN": "https://meme.agents.damao.io"
-  },
+  // Serve on <name>.<subdomain>.workers.dev, so the Deploy to Cloudflare button works in any account.
+  "workers_dev": true,
   "assets": {
     "directory": "./assets",
     "binding": "ASSETS",
     "run_worker_first": true,
     "html_handling": "none",
     "not_found_handling": "none"
+  },
+  "env": {
+    // The author's instance on a custom domain (npm run deploy:damao). To use your own domain,
+    // copy this block with your hostname, or add "routes" at the top level.
+    "damao": {
+      "name": "ai-chan-meme",
+      "workers_dev": false,
+      "routes": [
+        {
+          "pattern": "meme.agents.damao.io",
+          "custom_domain": true
+        }
+      ],
+      "assets": {
+        "directory": "./assets",
+        "binding": "ASSETS",
+        "run_worker_first": true,
+        "html_handling": "none",
+        "not_found_handling": "none"
+      }
+    }
   }
 }

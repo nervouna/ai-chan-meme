@@ -12,7 +12,7 @@ You need Node.js 22.12 or later.
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars
+printf 'MEME_TOKEN=%s\nIMAGE_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .dev.vars
 npm run dev      # local Worker on http://localhost:8787
 ```
 

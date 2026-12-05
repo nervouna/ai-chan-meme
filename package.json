@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "deploy:damao": "wrangler deploy --env damao",
     "cf-typegen": "wrangler types --env-file .dev.vars.example",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
@@ -33,5 +34,15 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "workerd@1.20261201.1": true
+  },
+  "cloudflare": {
+    "bindings": {
+      "MEME_TOKEN": {
+        "description": "Token for the MCP endpoints, at least 32 characters. Generate one with `openssl rand -hex 32`: hex stays URL-safe, and ChatGPT puts the token in the URL."
+      },
+      "IMAGE_KEY": {
+        "description": "Key that signs the sticker image URLs, at least 32 characters. Generate one with `openssl rand -hex 32`. Changing it later breaks the stickers in past chats."
+      }
+    }
   }
 }

@@ -62,7 +62,8 @@ const outputSchema = z.object({
   image: z.string(),
 });
 
-export function createServer(env: Env, self: Character): McpServer {
+// `origin` is the Worker's own origin as the client reached it, used for image URLs and the view CSP.
+export function createServer(env: Env, self: Character, origin: string): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     { instructions: serverInstructions(self) },
@@ -106,7 +107,7 @@ export function createServer(env: Env, self: Character): McpServer {
         character: chosen,
         expression,
         caption: normalizeCaption(caption),
-        image: `${env.PUBLIC_ORIGIN}${IMAGE_PREFIX}${signature}/${file}`,
+        image: `${origin}${IMAGE_PREFIX}${signature}/${file}`,
       };
       return {
         content: [
@@ -136,7 +137,7 @@ export function createServer(env: Env, self: Character): McpServer {
             mimeType: VIEW_MIME,
             text: await response.text(),
             _meta: {
-              ui: { csp: { resourceDomains: [env.PUBLIC_ORIGIN] }, prefersBorder: false },
+              ui: { csp: { resourceDomains: [origin] }, prefersBorder: false },
             },
           },
         ],

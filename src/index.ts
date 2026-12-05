@@ -1,5 +1,12 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
-import { bearerToken, imageSignature, timingSafeEqual, verifyToken } from "./auth.js";
+import {
+  bearerToken,
+  imageSignature,
+  MIN_SECRET_LENGTH,
+  secretsReady,
+  timingSafeEqual,
+  verifyToken,
+} from "./auth.js";
 import { type Character, isStickerFile } from "./catalog.js";
 import { IMAGE_PREFIX, STICKER_ASSET_DIR } from "./meta.js";
 import { createServer } from "./server.js";
@@ -9,6 +16,13 @@ const IMAGE_ROUTE = /^\/i\/([0-9a-f]{24})\/([a-z]+-[a-z]+\.jpg)$/;
 
 function notFound(): Response {
   return new Response("Not Found", { status: 404 });
+}
+
+function misconfigured(): Response {
+  return new Response(
+    `Set the MEME_TOKEN and IMAGE_KEY secrets to at least ${MIN_SECRET_LENGTH} characters each, for example with openssl rand -hex 32.`,
+    { status: 503 },
+  );
 }
 
 function unauthorized(): Response {
@@ -49,7 +63,8 @@ async function serveImage(request: Request, env: Env, pathname: string): Promise
 }
 
 function serveMcp(request: Request, env: Env, character: Character): Promise<Response> {
-  const handler = createMcpHandler(() => createServer(env, character), {
+  const origin = new URL(request.url).origin;
+  const handler = createMcpHandler(() => createServer(env, character, origin), {
     onerror: (error) => console.error("MCP handler error:", error),
   });
   return handler.fetch(request);
@@ -60,11 +75,17 @@ export default {
   async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url);
 
-    if (pathname.startsWith(IMAGE_PREFIX)) {
+    const isImage = pathname.startsWith(IMAGE_PREFIX);
+    const match = isImage ? null : MCP_ROUTE.exec(pathname);
+    if (!isImage && !match) {
+      return notFound();
+    }
+    if (!secretsReady(env)) {
+      return misconfigured();
+    }
+    if (isImage) {
       return serveImage(request, env, pathname);
     }
-
-    const match = MCP_ROUTE.exec(pathname);
     if (!match) {
       return notFound();
     }

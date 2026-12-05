@@ -11,15 +11,17 @@ English | [简体中文](README.zh-CN.md)
 
 A remote MCP server on Cloudflare Workers that lets Claude and ChatGPT reply with chibi Claude娘 and GPT娘 stickers. The sticker appears inline in the chat through an MCP Apps view, which draws a Chinese caption under the image.
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/nervouna/ai-chan-meme)
+
 <img src="docs/images/demo.jpg" width="988" alt="Three stickers as the view renders them: Claude娘 laughing with the caption 能做！上云就完事, GPT娘 smirking with 早说了吧, and Claude娘 collapsed with 上下文要爆了">
 
 ## Status
 
 - For people who want Claude娘 and GPT娘 stickers in their Claude or ChatGPT chats and are willing to deploy their own instance. The author's instance is private: every MCP endpoint needs a token.
 - Early, used daily by its author in Claude and ChatGPT.
-- Running it takes a Cloudflare account with a domain on Cloudflare (the Worker is served on a custom domain) and Node.js 22.12 or later.
+- Running it takes a Cloudflare account. The Deploy to Cloudflare button needs nothing else; deploying from the command line needs Node.js 22.12 or later. A custom domain is optional.
 - Captions are in Chinese. The tool description the model reads is in English.
-- Releases are source only: deploy from a release tag or from `main` as described below.
+- Releases are source only: deploy with the button, or from a release tag or `main`, as described in [Deploying your own](#deploying-your-own).
 - [CONTRIBUTING.md](CONTRIBUTING.md) covers bug reports and fixes; [SECURITY.md](SECURITY.md) covers reporting a vulnerability.
 
 ## What it does
@@ -47,11 +49,13 @@ All stickers: [Claude娘](stickers/overview-claude.jpg), [GPT娘](stickers/overv
 | `/mcp/claude/<MEME_TOKEN>`, `/mcp/gpt/<MEME_TOKEN>` | Token in the path | Same, for clients that cannot send request headers |
 | `/i/<signature>/<file>.jpg` | HMAC signature from `IMAGE_KEY` | Sticker images loaded by the view |
 
-Every other path returns 404. The Worker runs before the static assets, so the stickers and the view are reachable only through these routes.
+Every other path returns 404. The Worker runs before the static assets, so the stickers and the view are reachable only through these routes. Until `MEME_TOKEN` and `IMAGE_KEY` are both set to at least 32 characters, the MCP and image routes answer 503.
+
+Image URLs and the view's content security policy use the origin the client connected to, so the same code works on `workers.dev` and on a custom domain.
 
 ## Connecting
 
-Replace `meme.agents.damao.io` with your own hostname.
+Replace `meme.agents.damao.io` with your Worker's hostname, such as `ai-chan-meme.<your-subdomain>.workers.dev`.
 
 - **Claude** (web, desktop, mobile): Settings → Connectors → Add custom connector. URL `https://meme.agents.damao.io/mcp/claude`, request header `Authorization: Bearer <MEME_TOKEN>`. If your client has no field for request headers, use `https://meme.agents.damao.io/mcp/claude/<MEME_TOKEN>` instead.
 - **ChatGPT** (web): Plugins → Add custom MCP server. URL `https://meme.agents.damao.io/mcp/gpt/<MEME_TOKEN>`, authentication "No authentication".
@@ -66,27 +70,44 @@ The tool is marked read-only, so ChatGPT does not ask for confirmation on each c
 
 ## Deploying your own
 
-1. In `wrangler.jsonc`, change the `routes` pattern and `vars.PUBLIC_ORIGIN` from `meme.agents.damao.io` to your own hostname.
-2. Install the dependencies and generate the two secrets as hex strings. The token appears in URLs, so it must stay URL-safe. This keeps them outside the repository:
+### With the button
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/nervouna/ai-chan-meme)
+
+1. Generate the two secrets, one for `MEME_TOKEN` and one for `IMAGE_KEY`, and keep them somewhere safe:
 
    ```bash
-   npm install
-   mkdir -p ~/.config/ai-chan-meme
-   (umask 077; printf '{"MEME_TOKEN":"%s","IMAGE_KEY":"%s"}\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > ~/.config/ai-chan-meme/secrets.json)
+   openssl rand -hex 32
+   openssl rand -hex 32
    ```
 
-3. Deploy with the secrets:
+2. Select **Deploy to Cloudflare**, sign in, and connect GitHub or GitLab. Cloudflare copies this repository into your account, then builds and deploys it with Workers Builds.
+3. On the setup page, paste the two values into `MEME_TOKEN` and `IMAGE_KEY`. Both must be at least 32 characters; with a shorter value the Worker answers every MCP and image request with 503.
+4. When the deploy finishes, the Worker runs at `https://ai-chan-meme.<your-subdomain>.workers.dev`. Connect it as described above.
 
-   ```bash
-   npx wrangler deploy --secrets-file ~/.config/ai-chan-meme/secrets.json
-   ```
+### From the command line
 
-Secrets persist, so later deploys need only `npm run deploy`. Rotating `IMAGE_KEY` breaks the stickers already shown in past chats; rotating `MEME_TOKEN` only means updating the connectors.
+```bash
+git clone https://github.com/nervouna/ai-chan-meme.git
+cd ai-chan-meme
+npm install
+mkdir -p ~/.config/ai-chan-meme
+(umask 077; printf '{"MEME_TOKEN":"%s","IMAGE_KEY":"%s"}\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > ~/.config/ai-chan-meme/secrets.json)
+npx wrangler deploy --secrets-file ~/.config/ai-chan-meme/secrets.json
+```
+
+This keeps the secrets outside the repository and deploys to your `workers.dev` subdomain. Secrets persist, so later deploys need only `npm run deploy`.
+
+### On your own domain
+
+Add a custom domain to `wrangler.jsonc`, either as `routes` at the top level or in an environment like `env.damao`, which is the author's instance at `meme.agents.damao.io` (`npm run deploy:damao`). Copy that block with your hostname and deploy with `npx wrangler deploy --env <name>`. It keeps `"name": "ai-chan-meme"`, so it is the same Worker and keeps its secrets.
+
+Rotating `IMAGE_KEY` breaks the stickers already shown in past chats; rotating `MEME_TOKEN` only means updating the connectors.
 
 ## Development
 
 ```bash
-cp .dev.vars.example .dev.vars
+printf 'MEME_TOKEN=%s\nIMAGE_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .dev.vars
 npm run dev      # wrangler dev on http://localhost:8787
 npm run check    # TypeScript, Biome, and Vitest in the Workers runtime
 ```

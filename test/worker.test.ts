@@ -7,17 +7,21 @@ import worker from "../src/index.js";
 import { TOOL_NAME, VIEW_MIME, VIEW_URI } from "../src/meta.js";
 import { normalizeCaption } from "../src/server.js";
 
-const ORIGIN: string = env.PUBLIC_ORIGIN;
+const ORIGIN = "https://meme.test";
 const TOKEN: string = env.MEME_TOKEN;
 
 type WorkerRequest = Parameters<typeof worker.fetch>[0];
 
-function callWorker(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  return worker.fetch(new Request(input, init) as WorkerRequest, env);
+function callWorker(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+  bindings: Env = env,
+): Promise<Response> {
+  return worker.fetch(new Request(input, init) as WorkerRequest, bindings);
 }
 
-async function connect(path: string, token?: string): Promise<Client> {
-  const transport = new StreamableHTTPClientTransport(new URL(path, ORIGIN), {
+async function connect(path: string, token?: string, origin = ORIGIN): Promise<Client> {
+  const transport = new StreamableHTTPClientTransport(new URL(path, origin), {
     fetch: (input, init) => {
       const headers = new Headers(init?.headers);
       if (token !== undefined) {
@@ -64,6 +68,33 @@ describe("routing and privacy", () => {
   it("returns 404 for a wrong path token", async () => {
     const response = await callWorker(new URL("/mcp/gpt/nope", ORIGIN), { method: "POST" });
     expect(response.status).toBe(404);
+  });
+
+  it("serves nothing while a secret is missing or shorter than 32 characters", async () => {
+    const weak: Array<Partial<Env>> = [
+      { MEME_TOKEN: "dev-meme-token" },
+      { IMAGE_KEY: "" },
+      { MEME_TOKEN: undefined },
+    ];
+    for (const override of weak) {
+      const bindings = { ...env, ...override } as Env;
+      const mcp = await callWorker(
+        new URL("/mcp/claude", ORIGIN),
+        { method: "POST", headers: { Authorization: "Bearer dev-meme-token" } },
+        bindings,
+      );
+      expect(mcp.status).toBe(503);
+      const signature = await imageSignature(env.IMAGE_KEY, "claude-happy.jpg");
+      const image = await callWorker(
+        new URL(`/i/${signature}/claude-happy.jpg`, ORIGIN),
+        {},
+        bindings,
+      );
+      expect(image.status).toBe(503);
+    }
+    expect(
+      (await callWorker(new URL("/", ORIGIN), {}, { ...env, MEME_TOKEN: "" } as Env)).status,
+    ).toBe(404);
   });
 
   it("answers GET and DELETE on an authorized MCP endpoint with 405", async () => {
@@ -126,6 +157,15 @@ describe("MCP server", () => {
     });
     expect(result.structuredContent?.character).toBe("gpt");
     expect(result.structuredContent?.image).toContain("/gpt-doubt.jpg");
+  });
+
+  it("builds image URLs and the view CSP from the origin the client reached", async () => {
+    const other = "https://ai-chan-meme.example.workers.dev";
+    const client = await connect("/mcp/gpt", TOKEN, other);
+    const result = await callSticker(client, { expression: "happy", caption: "好耶" });
+    expect(result.structuredContent?.image.startsWith(`${other}/i/`)).toBe(true);
+    const { contents } = await client.readResource({ uri: VIEW_URI });
+    expect(contents[0]?._meta).toMatchObject({ ui: { csp: { resourceDomains: [other] } } });
   });
 
   it("rejects an unknown expression", async () => {

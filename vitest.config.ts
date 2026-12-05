@@ -7,9 +7,8 @@ export default defineConfig({
       wrangler: { configPath: "./wrangler.jsonc" },
       miniflare: {
         bindings: {
-          PUBLIC_ORIGIN: "https://meme.test",
-          MEME_TOKEN: "test-meme-token",
-          IMAGE_KEY: "test-image-key",
+          MEME_TOKEN: "test-meme-token-0123456789abcdef0123",
+          IMAGE_KEY: "test-image-key-0123456789abcdef01234",
         },
       },
     }),
