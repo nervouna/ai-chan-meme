@@ -1,0 +1,3 @@
+MEME_TOKEN=dev-meme-token
+IMAGE_KEY=dev-image-key
+PUBLIC_ORIGIN=http://localhost:8787
