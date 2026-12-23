@@ -4,176 +4,158 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
+  :root {
+    color-scheme: light;
+    font: 14px/1.45 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #30263f;
+    --accent: #6941b5;
+    --line: #e5deef;
+    --dim: #6c617d;
+  }
+  * { box-sizing: border-box; }
+  [hidden], .row[hidden], .actions[hidden] { display: none; }
   html, body { margin: 0; background: transparent; }
-  html { overflow: hidden; }
-  body { display: inline-block; vertical-align: top; }
-  #sticker { display: block; width: 300px; max-width: 100%; height: auto; border-radius: 12px; }
-  #fallback { display: none; width: 300px; max-width: 100%; border-radius: 12px; overflow: hidden; background: #fff; }
-  #fallback img { display: block; width: 100%; height: auto; }
-  #fallback div {
+  html { overflow-x: hidden; }
+  body { width: 300px; max-width: 100%; }
+  main, #library { background: #fff; border-radius: 12px; overflow: hidden; }
+  #preview { position: relative; }
+  img { display: block; width: 100%; height: auto; }
+  #sticker { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #plain {
     padding: 10px 14px 12px; color: #000; text-align: center; white-space: pre-line;
     font: 600 22px/1.3 "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    overflow-wrap: anywhere; max-height: 150px; overflow-y: auto;
   }
+  button {
+    display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+    background: white; border: 1px solid var(--line); border-radius: 10px;
+    font: inherit; font-weight: 600; color: inherit; cursor: pointer; min-height: 40px;
+    touch-action: manipulation;
+  }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .48; cursor: default; }
+  button:enabled:hover { background: #f5f0ff; }
+  svg { flex-shrink: 0; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #toggle {
+    position: absolute; top: 6px; right: 6px; border-radius: 50%; min-height: 36px; width: 36px;
+    color: #543b78; box-shadow: 0 2px 5px #46376112;
+  }
+  #toggle[aria-expanded=false] .close, #toggle[aria-expanded=true] .edit { display: none; }
+  #editor { padding: 9px 12px 12px; border-top: 1px solid var(--line); }
+  .row { display: flex; align-items: center; gap: 8px; }
+  label { font-weight: 600; }
+  #count { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--dim); }
+  #reset { margin-left: auto; border: none; min-height: 32px; font-size: 13px; color: var(--accent); }
+  textarea {
+    display: block; width: 100%; resize: none; padding: 7px 10px; margin: 4px 0 12px;
+    font: inherit; font-size: 16px; background: #faf8fe; color: inherit;
+    border: 1px solid var(--line); border-radius: 9px;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+  textarea[aria-invalid=true] { border-color: #af343f; }
+  .actions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(105px,100%),1fr)); gap: 8px; }
+  .primary { background: var(--accent); border-color: transparent; color: #fff; }
+  .primary:enabled:hover { background: #573499; }
+  [role=status] { font-size: 13px; color: var(--dim); }
+  [role=status]:not(:empty) { margin-top: 8px; }
+  [role=status].error { color: #a02f39; }
+  .secondary { color: var(--accent); border-color: transparent; background: #f5f1fd; }
+  #library { padding: 12px; }
+  #library h2 { margin: 0; font-size: 16px; }
+  #library header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  #import { margin-left: auto; color: var(--accent); }
+  #scope, #empty { margin: 8px 0 12px; color: var(--dim); font-size: 12px; }
+  #empty { padding: 24px 8px; background: #f8f6fc; border-radius: 12px; text-align: center; font-size: 14px; }
+  #grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; max-height: 350px; overflow-y: auto; padding: 4px; margin: 0 -4px 8px; }
+  #grid button { padding: 3px; position: relative; flex-direction: column; gap: 1px; min-width: 0; }
+  #grid img { aspect-ratio: 1; object-fit: cover; object-position: top; }
+  #grid span { font-size: 13px; line-height: 24px; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  #library header button { min-width: 36px; min-height: 36px; }
+  #grid button[aria-pressed]::after {
+    content: ""; position: absolute; top: 2px; right: 2px; background: #fff; width: 18px; height: 18px;
+    border: 1px solid #b7abc9; border-radius: 50%; color: #fff; line-height: 18px;
+  }
+  #grid button[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--accent); border-color: var(--accent); }
+  #grid button[aria-pressed=true]::after { content: "✓"; background: var(--accent); border-color: var(--accent); }
+  #total { margin-left: auto; font-size: 13px; color: var(--dim); }
+  #selection { margin-bottom: 8px; }
+  #detail img { margin-bottom: 8px; }
+  #remove, #confirm { color: #a02f39; }
+  #remove { width: 100%; margin-top: 6px; border: 0; }
+  #confirmRow { margin-top: 8px; }
 </style>
 </head>
 <body>
-<img id="sticker" alt="">
-<div id="fallback"><img alt=""><div></div></div>
-<script>
-// MCP Apps view (SEP-1865) without the SDK: JSON-RPC over postMessage with the host.
-const FONT =
-  '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif';
-const WIDTH = 600;
-const BAND = 170;
-const PAD_X = 30;
-const PAD_Y = 15;
-const pending = {};
-let nextId = 0;
-
-function request(method, params) {
-  return new Promise((resolve) => {
-    nextId += 1;
-    pending[nextId] = resolve;
-    window.parent.postMessage({ jsonrpc: "2.0", id: nextId, method, params }, "*");
-  });
-}
-
-function notify(method, params) {
-  window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
-}
-
-// Report only once something has a size: a 0x0 report collapses the iframe, and a hidden
-// cross-origin frame gets its rendering throttled, so the image would never paint.
-function reportSize() {
-  const r = document.body.getBoundingClientRect();
-  if (!r.width || !r.height) return;
-  notify("ui/notifications/size-changed", {
-    width: Math.ceil(r.width),
-    height: Math.ceil(r.height),
-  });
-}
-
-function wrap(ctx, text, maxWidth) {
-  const lines = [];
-  for (const paragraph of text.split("\n")) {
-    let line = "";
-    for (const ch of Array.from(paragraph)) {
-      if (line && ctx.measureText(line + ch).width > maxWidth) {
-        lines.push(line);
-        line = ch;
-      } else {
-        line += ch;
-      }
-    }
-    lines.push(line);
-  }
-  return lines;
-}
-
-function layout(ctx, text, maxWidth, maxHeight) {
-  let size = 60;
-  let lines = [];
-  let lineHeight = 0;
-  do {
-    ctx.font = `600 ${size}px ${FONT}`;
-    lines = wrap(ctx, text, maxWidth);
-    lineHeight = Math.round(size * 1.3);
-    if (lines.length * lineHeight <= maxHeight) break;
-    size -= 2;
-  } while (size > 12);
-  return { lines, lineHeight };
-}
-
-// Draw the sticker with its caption band, the same layout as the meme skill's local renderer.
-function compose(img, caption) {
-  const imgHeight = Math.round((img.naturalHeight * WIDTH) / img.naturalWidth);
-  const band = caption ? BAND : 0;
-  const boxHeight = band - 2 * PAD_Y;
-  const canvas = document.createElement("canvas");
-  canvas.width = WIDTH;
-  canvas.height = imgHeight + band;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(img, 0, 0, WIDTH, imgHeight);
-  if (caption) {
-    const fit = layout(ctx, caption, WIDTH - 2 * PAD_X, boxHeight);
-    const top = imgHeight + PAD_Y + (boxHeight - fit.lines.length * fit.lineHeight) / 2;
-    ctx.fillStyle = "#000";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    fit.lines.forEach((line, i) => {
-      ctx.fillText(line, WIDTH / 2, top + fit.lineHeight * (i + 0.5));
-    });
-  }
-  return canvas.toDataURL("image/png");
-}
-
-function showFallback(src, caption) {
-  const box = document.getElementById("fallback");
-  const img = box.querySelector("img");
-  const text = box.querySelector("div");
-  img.onload = reportSize;
-  img.src = src;
-  text.textContent = caption;
-  text.style.display = caption ? "block" : "none";
-  document.getElementById("sticker").style.display = "none";
-  box.style.display = "block";
-  reportSize();
-}
-
-function sourceOf(result) {
-  const sc = result.structuredContent ?? {};
-  if (sc.image) return sc.image;
-  if (sc.data) return `data:${sc.mimeType ?? "image/png"};base64,${sc.data}`;
-  const block = (result.content ?? []).find((c) => c.type === "image");
-  return block ? `data:${block.mimeType ?? "image/png"};base64,${block.data}` : null;
-}
-
-function show(result) {
-  const src = sourceOf(result);
-  if (!src) return;
-  const caption = String(result.structuredContent?.caption ?? "")
-    .replace(/\\n/g, "\n")
-    .trim();
-  const source = new Image();
-  source.crossOrigin = "anonymous";
-  source.onload = () => {
-    const out = document.getElementById("sticker");
-    try {
-      out.src = compose(source, caption);
-    } catch {
-      showFallback(src, caption);
-      return;
-    }
-    out.alt = caption;
-    out.onload = reportSize;
-    out.onerror = () => showFallback(src, caption);
-  };
-  source.onerror = () => showFallback(src, caption);
-  source.src = src;
-}
-
-window.addEventListener("message", (event) => {
-  const msg = event.data;
-  if (msg?.jsonrpc !== "2.0") return;
-  if (msg.method === undefined && msg.id !== undefined && pending[msg.id]) {
-    pending[msg.id](msg.result);
-    delete pending[msg.id];
-  } else if (msg.method === "ui/notifications/tool-result") {
-    show(msg.params ?? {});
-  } else if (msg.method !== undefined && msg.id !== undefined) {
-    // Host requests such as ping or ui/resource-teardown need only an empty result.
-    window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
-  }
-});
-
-new ResizeObserver(reportSize).observe(document.body);
-request("ui/initialize", {
-  appInfo: { name: "ai-chan-meme", version: "0.1.0" },
-  appCapabilities: {},
-  protocolVersion: "2026-01-26",
-}).then(() => notify("ui/notifications/initialized", {}));
-</script>
+<main hidden>
+  <div id="preview">
+    <img id="sticker" alt="">
+    <div id="fallback" hidden><div id="plain"></div></div>
+    <button type="button" id="toggle" aria-controls="editor" aria-expanded="false" aria-label="改配字、收藏、复制或保存图片" title="改配字、收藏、复制或保存图片">
+      <svg class="edit" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m15 5 4 4M4 20l4.5-1L21 6.5a2 2 0 0 0 0-3l-.5-.5a2 2 0 0 0-3 0L5 15.5Z"/>
+      </svg>
+      <svg class="close" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <section id="editor" aria-label="编辑表情包" hidden>
+    <div class="row">
+      <label for="caption">配字</label>
+      <span id="count"></span>
+      <button type="button" id="reset">还原</button>
+    </div>
+    <textarea id="caption" rows="2" aria-describedby="count status" placeholder="输入配字，回车换行" autocomplete="off" spellcheck="false"></textarea>
+    <div id="actions" class="actions">
+      <button type="button" id="copy" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>
+        复制图片
+      </button>
+      <button type="button" id="save" class="primary" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+        保存 PNG
+      </button>
+      <button type="button" id="favorite" class="secondary" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.6 12.5C-1 7 6 0 12 6.5 18 0 25 7 20.4 12.5Z"/></svg>
+        收藏这张
+      </button>
+      <button type="button" id="openLibrary">我的收藏</button>
+    </div>
+    <div id="status" role="status"></div>
+  </section>
+</main>
+<section id="library" aria-label="我的收藏" hidden>
+  <header>
+    <button type="button" id="back" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+    <h2>我的收藏</h2>
+    <button type="button" id="import">导入 ZIP</button>
+    <input id="archive" type="file" accept=".zip,application/zip" hidden>
+  </header>
+  <div id="list">
+    <p id="scope"></p>
+    <div id="selection" class="row" hidden>
+      <button type="button" id="all">全选</button>
+      <span id="total" aria-live="polite"></span>
+    </div>
+    <div id="empty" hidden>还没有收藏<br>点「收藏这张」或导入已有的 ZIP。</div>
+    <div id="grid"></div>
+    <div class="actions">
+      <button type="button" id="select">选择</button>
+      <button type="button" id="export" class="primary">导出全部</button>
+    </div>
+  </div>
+  <div id="detail" hidden>
+    <img alt="">
+    <div class="actions">
+      <button type="button" id="copyFavorite">复制图片</button>
+      <button type="button" id="saveFavorite" class="primary">保存 PNG</button>
+    </div>
+    <button type="button" id="remove">移出收藏</button>
+    <div id="confirmRow" class="actions" hidden>
+      <button type="button" id="cancelRemove">取消</button>
+      <button type="button" id="confirm">确认移除</button>
+    </div>
+  </div>
+  <div id="notice" role="status"></div>
+</section>
+<script type="module" src="../view/sticker.js"></script>
 </body>
 </html>

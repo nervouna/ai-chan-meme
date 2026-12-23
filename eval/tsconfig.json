@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../src",
+    "outDir": "../dist/src",
+    "noEmit": false
+  },
+  "include": ["../worker-configuration.d.ts", "../src"]
+}

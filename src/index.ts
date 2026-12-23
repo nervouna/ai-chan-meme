@@ -7,7 +7,7 @@ import {
   timingSafeEqual,
   verifyToken,
 } from "./auth.js";
-import { type Character, isStickerFile } from "./catalog.js";
+import { type Character, STICKERS } from "./catalog.js";
 import { IMAGE_PREFIX, STICKER_ASSET_DIR } from "./meta.js";
 import { createServer } from "./server.js";
 
@@ -39,7 +39,7 @@ async function serveImage(request: Request, env: Env, pathname: string): Promise
   const match = IMAGE_ROUTE.exec(pathname);
   const signature = match?.[1];
   const file = match?.[2];
-  if (!signature || !file || !isStickerFile(file)) {
+  if (!signature || !file || !STICKERS.files.has(file)) {
     return notFound();
   }
   if (!(await timingSafeEqual(signature, await imageSignature(env.IMAGE_KEY, file)))) {
