@@ -108,6 +108,15 @@ async function preview(frame) {
   return frame.locator("#sticker").evaluate((img) => img.src);
 }
 
+test("the browser bundle carries the project and dependency notices", async (t) => {
+  const { frame } = await fixture(t);
+  const notices = await frame.locator("#licenses").evaluate((el) => el.content.textContent);
+  for (const file of ["LICENSE", "node_modules/idb/LICENSE", "node_modules/fflate/LICENSE"]) {
+    const license = await readFile(file, "utf8");
+    assert.ok(notices.includes(license), file);
+  }
+});
+
 test("keyboard editing, real and literal line breaks, reset, cancel and replacement", async (t) => {
   const { page, frame, input, picture, requests } = await fixture(t, { width: 219 });
   const initial = await preview(frame);
@@ -418,6 +427,7 @@ test("a portable ZIP restores exact selected images in order, without duplicates
   ]);
   assert.match(strFromU8(files["LICENSE-ART.md"]), /CC BY-NC-SA 4.0/);
   assert.match(strFromU8(files["LICENSE-ART.md"]), /ZipZipPipe/);
+  assert.equal(strFromU8(files["LICENSE-ART.md"]), await readFile("LICENSE-ART.md", "utf8"));
   assert.ok(Buffer.from(files["sticker-001.png"]).equals(Buffer.from(a.split(",")[1], "base64")));
   assert.ok(Buffer.from(files["sticker-002.png"]).equals(Buffer.from(b.split(",")[1], "base64")));
   assert.equal(await tiles.count(), 3);

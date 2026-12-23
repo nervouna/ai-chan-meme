@@ -4,7 +4,7 @@
   "main": "src/index.ts",
   "build": {
     "command": "npm run build:view",
-    "watch_dir": ["view", "assets/view.html", "LICENSE-ART.md"]
+    "watch_dir": ["view", "assets/view.html", "LICENSE", "LICENSE-ART.md"]
   },
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["global_fetch_strictly_public"],

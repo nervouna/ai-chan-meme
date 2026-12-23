@@ -379,7 +379,7 @@ window.addEventListener("message", (event) => {
 
 new ResizeObserver(reportSize).observe(document.body);
 request("ui/initialize", {
-  appInfo: { name: "ai-chan-meme", version: "0.7.0" },
+  appInfo: { name: "ai-chan-meme", version: "0.7.1" },
   appCapabilities: {},
   protocolVersion: "2026-01-26",
 }).then((result) => {

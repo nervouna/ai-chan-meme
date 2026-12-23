@@ -13,9 +13,8 @@ const bundle = await build({
   target: "es2022",
   loader: { ".md": "text" },
 });
-const licenses = await Promise.all(
-  ["idb", "fflate"].map((pkg) => readFile(`node_modules/${pkg}/LICENSE`, "utf8")),
-);
+const licenseFiles = ["LICENSE", "node_modules/idb/LICENSE", "node_modules/fflate/LICENSE"];
+const licenses = await Promise.all(licenseFiles.map((file) => readFile(file, "utf8")));
 const script = `<script>${bundle.outputFiles[0].text}</script>`;
 const licenseText = licenses.join("\n").replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 const notices = `<template id="licenses">${licenseText}</template>`;

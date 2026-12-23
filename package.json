@@ -1,8 +1,8 @@
 {
   "name": "ai-chan-meme",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "engines": {
     "node": ">=22.12"
