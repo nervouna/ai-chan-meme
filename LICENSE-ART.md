@@ -6,7 +6,7 @@ The sticker art in this repository is licensed under the Creative Commons Attrib
 - the served 600 px stickers under `assets/s/`;
 - `docs/images/banner.jpg` and `docs/images/demo.jpg`, which are composed from those stickers.
 
-The source code is licensed separately under the MIT license in [LICENSE](LICENSE).
+The project code is licensed separately under [MITNC-1.0](LICENSE).
 
 ## Attribution
 
