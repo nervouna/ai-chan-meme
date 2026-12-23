@@ -30,15 +30,44 @@
 
 | 参数 | 含义 |
 | --- | --- |
-| `expression` | 12 种表情之一：`happy`、`deadpan`、`doubt`、`shocked`、`crying`、`salute`、`thumbsup`、`facepalm`、`angry`、`smug`、`idea`、`exhausted` |
+| `expression` | GPT娘有 28 种表情，Claude娘有 12 种 |
 | `caption` | 中文配字，1 到 40 个字符，`\n` 换行 |
 | `character` | 可选，`claude` 或 `gpt`；默认是端点对应的角色 |
 
-工具描述要求模型在大多数带观点、情绪或反应的对话回复里发一张表情包；遇到报错、确认有风险的操作、严肃或私人话题，以及用户不耐烦或赶时间时不发。
+工具描述要求模型在大多数带观点、情绪或反应的对话回复里发一张表情包。遇到报错、确认有风险的操作、严肃或私人话题，以及用户不耐烦或赶时间时不发。
 
-每次调用返回一段简短的文字结果和一个带签名的图片 URL。视图 `ui://ai-chan-meme/sticker-v1.html` 加载图片，在 canvas 上画出配字；如果失败，就显示图片，配字用 HTML 文字显示。
+两个角色都支持 `happy`、`deadpan`、`doubt`、`shocked`、`crying`、`salute`、`thumbsup`、`facepalm`、`angry`、`smug`、`idea` 和 `exhausted`。
 
-全部表情包：[Claude娘](stickers/overview-claude.jpg)、[GPT娘](stickers/overview-gpt.jpg)。
+GPT娘还有 16 种专属表情。指定角色后，工具会检查该角色是否支持所选表情，不支持时返回错误。
+
+| 系列 | 表情 |
+| --- | --- |
+| 日常 | 心虚 `sheepish`、探头 `peek`、装乖 `innocent`、害羞 `blush`、翻白眼 `eyeroll`、吃瓜 `watermelon`、坏笑 `mischief`、躺平 `flop` |
+| 编程 | 敲键盘 `typing`、盯屏幕 `stare`、喝咖啡 `coffee`、埋在代码里 `buried`、测试通过 `passed`、举白旗 `surrender`、脑袋过热 `overheat`、潇洒收工 `micdrop` |
+
+写代码到了后半程，可以用 `{"expression":"coffee","caption":"续命"}`。确认测试全部通过后再用 `{"expression":"passed","caption":"全绿"}`。举白旗适合开玩笑认输，报告错误或安全警告时仍然不发图。
+
+GPT娘默认只配两三个字。在 `/mcp/gpt` 上试试 `{"expression":"innocent","caption":"没动呀"}`，遇到剧情反转也可以用 `watermelon` 配「继续」。用户指定的配字仍可写到 40 个字符。要求严格按格式输出时，GPT娘会跳过表情包。
+
+每次调用返回简短的文字结果和带签名的图片 URL。视图 `ui://ai-chan-meme/sticker-v3.html` 在图片下方画出配字。旧消息使用的 v1 和 v2 资源仍可读取。
+
+### 改配字和导出
+
+点图片或右上角的铅笔就能改配字、实时预览。选「复制图片」或「保存 PNG」可导出 600 × 770 的带字图片。「还原」恢复原配字，点右上角的关闭按钮或按 Esc 放弃编辑。修改只在当前视图里生效，不会改动聊天原文。
+
+支持 [MCP Apps 下载接口](https://apps.extensions.modelcontextprotocol.io/api/classes/app.App.html#downloadfile) 的客户端会收到合成后的 PNG 和固定文件名。其他客户端会尝试用浏览器下载。复制图片需要[剪贴板写入权限](https://apps.extensions.modelcontextprotocol.io/api/interfaces/app.McpUiResourcePermissions.html)。如果客户端限制下载或复制，可以尝试长按或右键保存上方图片。合成失败时，原图和配字会分开显示。
+
+### 收藏和导出合集
+
+打开编辑器，点「收藏这张」保存当前图片和配字。同图不同配字会分开保留。点「我的收藏」可查看、复制或保存单张图片。确认移除收藏不会影响聊天原文。
+
+- 点「导出全部」，或点「选择」勾选需要的图片，确认数量后导出。下载失败时可以重试、减少选择或单张保存。
+- 解压后，PNG 按收藏顺序编号，可离线使用。压缩包中还有所选图片的配字清单 `stickers.json` 和署名许可 `LICENSE-ART.md`。保留原始 ZIP，即可用「导入 ZIP」合并收藏，重复项会自动跳过。
+- 收藏保存在当前客户端的本机存储区，Worker 不接收收藏内容。存储不可用时只能暂存到关闭视图为止，建议在离开对话或换设备前导出备份。
+
+离线 Chromium 实测中，同一来源的两个视图能跨页面读取收藏，重启浏览器后仍可读。换来源后收藏为空，禁用存储的沙箱仍可导出临时收藏。线上客户端的[视图来源和存储策略](https://developers.openai.com/plugins/build/chatgpt-ui)可能不同，换对话或清理应用数据后可能看不到原来的收藏。
+
+查看[Claude娘](stickers/overview-claude.jpg)和[GPT娘](stickers/overview-gpt.jpg)的全部表情包。
 
 ## 端点
 
@@ -117,11 +146,11 @@ npm run check    # TypeScript、Biome，以及在 Workers 运行时里跑的 Vit
 | `src/index.ts` | 路由、token 校验、签名图片响应 |
 | `src/server.ts` | `show_sticker` 工具、工具描述和视图资源 |
 | `src/catalog.ts` | 角色和表情 |
-| `assets/view.html` | MCP Apps 视图 |
+| `assets/view.html`、`view/` | 视图模板和浏览器代码。测试和 Wrangler 构建前会自动运行 `npm run build:view`，将脚本和许可打包进 `assets/sticker.html`。 |
 | `assets/s/` | 对外提供的 600 px 表情包 |
 | `stickers/` | 1254 px 原图、总览图和生成提示词 |
 
-`stickers/prompts/` 里的提示词引用了参考图（`ref/*.png`），这些图是从 ai-chan-sheets 的设定图和通过审核的试做表情包里裁出来的，仓库里没有收录。
+第一批表情包用的参考图（`ref/*.png`）从 ai-chan-sheets 的设定图和通过审核的试做表情包里裁出，仓库里没有收录。[日常表情](stickers/prompts/gpt-everyday.md)和[编程表情](stickers/prompts/gpt-developer.md)直接参考了仓库里的图片。
 
 ## 美术与许可
 

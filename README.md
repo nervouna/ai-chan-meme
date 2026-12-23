@@ -30,15 +30,44 @@ The server exposes one read-only tool, `show_sticker`:
 
 | Argument | Meaning |
 | --- | --- |
-| `expression` | One of 12: `happy`, `deadpan`, `doubt`, `shocked`, `crying`, `salute`, `thumbsup`, `facepalm`, `angry`, `smug`, `idea`, `exhausted` |
+| `expression` | One of 28 expressions for GPT-chan or 12 for Claude-chan |
 | `caption` | Chinese caption, 1 to 40 characters; `\n` starts a new line |
 | `character` | Optional, `claude` or `gpt`; defaults to the character of the endpoint |
 
 The tool description asks the model to send a sticker in most conversational replies that carry an opinion, an emotion or a reaction, and to skip it for errors, confirmations of risky actions, serious or personal topics, and users who are frustrated or in a hurry.
 
-Each call returns a short text result and a signed image URL. The view `ui://ai-chan-meme/sticker-v1.html` loads the image and draws the caption on a canvas; if that fails, it shows the image with the caption as HTML text.
+Both characters support `happy`, `deadpan`, `doubt`, `shocked`, `crying`, `salute`, `thumbsup`, `facepalm`, `angry`, `smug`, `idea`, and `exhausted`.
 
-All stickers: [Claude娘](stickers/overview-claude.jpg), [GPT娘](stickers/overview-gpt.jpg).
+GPT-chan has 16 additional expressions. A character override selects that character's catalog. An unsupported pair returns a tool error.
+
+| Set | Expressions |
+| --- | --- |
+| Everyday | `sheepish`, `peek`, `innocent`, `blush`, `eyeroll`, `watermelon`, `mischief`, `flop` |
+| Programming | `typing`, `stare`, `coffee`, `buried`, `passed`, `surrender`, `overheat`, `micdrop` |
+
+Try `{"expression":"coffee","caption":"续命"}` during a long coding session. Save `{"expression":"passed","caption":"全绿"}` for a confirmed green test run. The white flag in `surrender` is for playful concessions. Error reports and security warnings still skip stickers.
+
+GPT-chan usually adds just two or three Chinese characters to the expression. Try `{"expression":"innocent","caption":"没动呀"}` on `/mcp/gpt`, or pair `watermelon` with `继续` for a plot twist. You can still request a specific caption up to the 40-character limit. She skips stickers for exact-output requests. The [conversation replay](eval/README.md) includes examples and the prompts behind them.
+
+Each call returns a short text result and a signed image URL. The view `ui://ai-chan-meme/sticker-v3.html` draws the caption under the artwork. Older messages can still load the v1 and v2 resources.
+
+### Edit and export
+
+Tap the sticker or activate the pencil with the keyboard. Edit the caption and preview the result, then choose **复制图片** to copy it or **保存 PNG** to save a 600 × 770 PNG. **还原** restores the original caption. Closing the editor or pressing Escape discards the draft. Edits stay in the view and leave the chat message intact.
+
+Saving uses [MCP Apps file downloads](https://apps.extensions.modelcontextprotocol.io/api/classes/app.App.html#downloadfile) when the host advertises them. Only the finished PNG and a fixed filename are sent to the host for download. Otherwise the view tries a browser download. Copying requires [clipboard write access](https://apps.extensions.modelcontextprotocol.io/api/interfaces/app.McpUiResourcePermissions.html). If the client blocks either action, try a long press or right-click on the composed image. If composition itself fails, the artwork and caption stay readable separately.
+
+### Favorites and collections
+
+Open the editor and choose **收藏这张** to keep the current PNG and caption. The same artwork with different wording gets a separate entry. In **我的收藏**, open a sticker to copy it, save it, or confirm removal. Removing a favorite leaves the chat intact.
+
+- **导出全部** exports all favorites. Use **选择** to pick a subset, check the count, and export in collection order. If the download fails, retry with fewer items or save images individually.
+- Unzip the file to use the numbered PNGs offline. It includes the selected captions in `stickers.json` and credits and license terms in `LICENSE-ART.md`. Keep the ZIP intact for **导入 ZIP**, which merges a collection and skips duplicates.
+- Favorites use IndexedDB in the current browser storage partition. When storage is unavailable, favorites last only until the view closes. Export a backup before leaving the conversation or changing devices. Only the images you choose and their captions go into the archive, along with the license. The Worker never receives your collection.
+
+In offline Chromium tests, two views with the same origin shared favorites across pages and a browser restart. A different origin opened an empty collection. A sandbox without storage could still export a temporary collection. Live client behavior depends on [widget origins and storage policies](https://developers.openai.com/plugins/build/chatgpt-ui). A new conversation or clearing app data can make earlier entries unavailable.
+
+Browse all stickers for [Claude娘](stickers/overview-claude.jpg) and [GPT娘](stickers/overview-gpt.jpg).
 
 ## Endpoints
 
@@ -112,16 +141,18 @@ npm run dev      # wrangler dev on http://localhost:8787
 npm run check    # TypeScript, Biome, and Vitest in the Workers runtime
 ```
 
+Run `npx playwright-core install chromium --only-shell` once or point `CHROMIUM_EXECUTABLE_PATH` to a local Chromium headless shell. Then run `npm run test:view`. The offline browser tests compare downloaded bytes and pasted pixels against the preview. They also exercise simulated MCP hosts that accept or deny downloads. Live chat clients can impose additional restrictions.
+
 | Path | Contents |
 | --- | --- |
 | `src/index.ts` | Routing, token checks, signed image responses |
 | `src/server.ts` | The `show_sticker` tool, its description, and the view resource |
 | `src/catalog.ts` | Characters and expressions |
-| `assets/view.html` | The MCP Apps view |
+| `assets/view.html`, `view/` | View template and browser code. `npm run build:view` inlines the scripts and license into `assets/sticker.html` before tests and Wrangler builds. |
 | `assets/s/` | The served 600 px stickers |
 | `stickers/` | 1254 px originals, overview sheets, and the generation prompts |
 
-The prompts in `stickers/prompts/` refer to reference crops (`ref/*.png`) cut from the ai-chan-sheets character sheets and from approved trial stickers; the crops are not included.
+The first set used reference crops (`ref/*.png`) from the ai-chan-sheets character sheets and approved trial stickers. Those crops are not included. The [everyday expressions](stickers/prompts/gpt-everyday.md) and [programming expressions](stickers/prompts/gpt-developer.md) use reference images from this repository.
 
 ## Art and license
 

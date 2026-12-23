@@ -1,6 +1,6 @@
 {
   "name": "ai-chan-meme",
-  "version": "0.2.0",
+  "version": "0.7.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -15,7 +15,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "vitest run",
+    "build:view": "node view/build.mjs",
+    "test": "npm run build:view && vitest run",
+    "test:view": "npm run build:view && node --test test/view.browser.mjs",
+    "eval:prepare": "tsc --project eval && node eval/prepare.mjs",
     "check": "npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {
@@ -27,6 +30,10 @@
     "@cloudflare/vitest-plugin": "^1.6.0",
     "@modelcontextprotocol/client": "^2.4.0",
     "@types/node": "^22.20.5",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "idb": "^8.0.4",
+    "playwright-core": "^1.66.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0",
     "wrangler": "^4.158.0"
